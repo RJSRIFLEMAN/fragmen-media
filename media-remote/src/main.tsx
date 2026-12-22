@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Pause, Play, RotateCcw, Settings, SkipBack, SkipForward, Square, Volume2, VolumeX } from 'lucide-react'
-import { connect, db, load, roomId, type Cue, type Room, type Tele } from './lib'
+import { connect, isSupabaseConfigured, load, roomId, updateCue, updateRoom, type Cue, type Room, type Tele } from './lib'
 import './index.css'
 
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
@@ -33,13 +33,13 @@ function App() {
 
   const save = async (patch: Partial<Room>) => {
     setRoom(r => r && { ...r, ...patch })
-    const { error } = await db.from('media_rooms').update(patch).eq('room_id', roomId)
-    setError(error?.message ?? '')
+    try { await updateRoom(patch); setError('') }
+    catch (e) { setError((e as Error).message) }
   }
   const saveCue = async (id: string, patch: Partial<Cue>) => {
     setCues(all => all.map(c => c.id === id ? { ...c, ...patch } : c))
-    const { error } = await db.from('media_cues').update(patch).eq('id', id)
-    setError(error?.message ?? '')
+    try { await updateCue(id, patch); setError('') }
+    catch (e) { setError((e as Error).message) }
   }
   const command = (event: string, payload: object, patch: Partial<Room> = {}) => {
     const v = Date.now()
@@ -82,6 +82,7 @@ function App() {
         <button aria-label="Pengaturan" onClick={() => setOpen(!open)}><Settings size={18} /></button>
       </header>
       <p className="text-xs text-[#6AA6E8]">{status}, {online ? 'Display Active' : 'Display belum aktif'}, room {roomId}</p>
+      {!isSupabaseConfigured && <p className="rounded bg-[#F5C76B]/10 px-2 py-1 text-xs text-[#F5C76B]">Mode Lokal (Supabase belum dikonfigurasi)</p>}
       {(error || live?.error) && <p role="alert" className="text-xs text-[#E86F51]">{error || live?.error}</p>}
       {open && <div className="space-y-2 bg-[#112A58] p-2 text-xs">
         <label className="block">Media Base URL<input key={room.media_base_url} list="bases" defaultValue={room.media_base_url} onBlur={e => save({ media_base_url: e.target.value.trim() })} /></label>

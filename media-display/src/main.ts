@@ -1,4 +1,4 @@
-import { connect, db, load, mediaUrl, roomId, type Cue, type Room, type State } from './lib'
+import { connect, load, mediaUrl, roomId, updateRoom, type Cue, type Room, type State } from './lib'
 let room: Room, cues: Cue[] = [], state: State = 'stopped', error = '', version = 0, started = false, cur = 0
 const app = document.getElementById('app')!
 const decks = [0, 1].map(() => {
@@ -28,7 +28,7 @@ function ramp(d: Deck, to: number, ms: number, done?: () => void) {
 const clear = (d: Deck, ms: number) => ramp(d, 0, ms, () => { d.el.pause(); d.el.removeAttribute('src'); d.el.load(); d.id = '' })
 function setState(s: State, persist = false) {
   state = s
-  if (persist) void db.from('media_rooms').update({ playback_state: s }).eq('room_id', roomId).eq('command_version', version).then()
+  if (persist) void updateRoom({ playback_state: s }, version).catch(e => { error = (e as Error).message; report() })
   report()
 }
 async function play(id: string, at = 0) {
@@ -42,7 +42,7 @@ async function play(id: string, at = 0) {
     if (c.end_behavior === 'auto_next') {
       const next = cues[cues.findIndex(x => x.id === id) + 1]
       if (next) {
-        void db.from('media_rooms').update({ active_cue_id: next.id }).eq('room_id', roomId).then()
+        void updateRoom({ active_cue_id: next.id }).catch(e => { error = (e as Error).message; report() })
         void play(next.id); return
       }
     }
