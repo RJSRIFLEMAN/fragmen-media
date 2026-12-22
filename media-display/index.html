@@ -4,4 +4,27 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transpa
 video.video{position:absolute;inset:0;width:1920px;height:1080px}
 video.audio{position:fixed;left:0;top:0;width:1px;height:1px}
 #status{position:fixed;right:24px;bottom:24px;color:#FFF9EC;font:20px sans-serif;transition:opacity .5s}
-</style></head><body><div id="app"></div><div id="status"></div><script type="module" src="/src/main.ts"></script></body></html>
+#supabase-setup{position:fixed;z-index:20;top:24px;left:24px;width:min(440px,calc(100vw - 48px));box-sizing:border-box;padding:20px;border:1px solid #F5C76B;border-radius:8px;background:#0B1A3C;color:#FFF9EC;font:16px sans-serif;pointer-events:auto;user-select:text}
+#supabase-setup[hidden]{display:none}
+#supabase-setup h1{margin:0 0 8px;color:#F5C76B;font-size:20px}
+#supabase-setup p{margin:8px 0}
+#supabase-setup label{display:block;margin-top:12px}
+#supabase-setup input{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:8px;background:#060D21;border:1px solid #6AA6E8;color:#FFF9EC}
+#supabase-setup button{margin-top:14px;padding:8px 12px;border:0;border-radius:4px;background:#F5C76B;color:#060D21;cursor:pointer}
+#supabase-setup-error{color:#E86F51}
+#supabase-setup-toggle{position:fixed;z-index:21;top:24px;right:24px;padding:8px 12px;border:0;border-radius:4px;background:#0B1A3C;color:#FFF9EC;cursor:pointer;pointer-events:auto}
+</style></head><body>
+<div id="app"></div>
+<div id="status"></div>
+<button id="supabase-setup-toggle" type="button" hidden>Pengaturan Supabase</button>
+<form id="supabase-setup" hidden>
+  <h1>Konfigurasi Supabase</h1>
+  <p>Masukkan URL project dan anon/publishable key. Jangan gunakan service_role key.</p>
+  <label for="supabase-url">Supabase URL</label>
+  <input id="supabase-url" type="url" required placeholder="https://project-ref.supabase.co">
+  <label for="supabase-key">Anon/Publishable Key</label>
+  <input id="supabase-key" type="password" required autocomplete="new-password">
+  <button type="submit">Simpan & Hubungkan</button>
+  <p id="supabase-setup-error" role="alert"></p>
+</form>
+<script type="module" src="/src/main.ts"></script></body></html>

@@ -1,6 +1,22 @@
-import { connect, load, mediaUrl, roomId, updateRoom, type Cue, type Room, type State } from './lib'
+import { connect, isSupabaseConfigured, isSupabaseConfiguredFromEnv, load, mediaUrl, roomId, saveSupabaseConfig, updateRoom, type Cue, type Room, type State } from './lib'
 let room: Room, cues: Cue[] = [], state: State = 'stopped', error = '', version = 0, started = false, cur = 0
 const app = document.getElementById('app')!
+if (!isSupabaseConfiguredFromEnv) {
+  const setup = document.getElementById('supabase-setup') as HTMLFormElement
+  const setupToggle = document.getElementById('supabase-setup-toggle') as HTMLButtonElement
+  const urlInput = document.getElementById('supabase-url') as HTMLInputElement
+  const keyInput = document.getElementById('supabase-key') as HTMLInputElement
+  const errorMessage = document.getElementById('supabase-setup-error')!
+  setup.hidden = isSupabaseConfigured
+  setupToggle.hidden = !isSupabaseConfigured
+  setupToggle.addEventListener('click', () => { setup.hidden = !setup.hidden })
+  setup.addEventListener('submit', event => {
+    event.preventDefault()
+    errorMessage.textContent = ''
+    try { saveSupabaseConfig(urlInput.value, keyInput.value) }
+    catch (e) { errorMessage.textContent = (e as Error).message }
+  })
+}
 const decks = [0, 1].map(() => {
   const el = document.createElement('video')
   el.playsInline = true; el.preload = 'auto'; app.append(el)

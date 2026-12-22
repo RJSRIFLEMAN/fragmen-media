@@ -1,11 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Pause, Play, RotateCcw, Settings, SkipBack, SkipForward, Square, Volume2, VolumeX } from 'lucide-react'
-import { connect, isSupabaseConfigured, load, roomId, updateCue, updateRoom, type Cue, type Room, type Tele } from './lib'
+import { connect, isSupabaseConfigured, isSupabaseConfiguredFromEnv, load, roomId, saveSupabaseConfig, updateCue, updateRoom, type Cue, type Room, type Tele } from './lib'
 import './index.css'
 
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 const ENDS = { fade_clear: 'CLEAR', hold_frame: 'HOLD', loop: 'LOOP', auto_next: 'NEXT' } as const
+
+function SupabaseSetupForm() {
+  const [url, setUrl] = useState('')
+  const [key, setKey] = useState('')
+  const [error, setError] = useState('')
+
+  return <form className="space-y-2 border-b border-white/10 pb-2" onSubmit={e => {
+    e.preventDefault()
+    try { saveSupabaseConfig(url, key) }
+    catch (e) { setError((e as Error).message) }
+  }}>
+    <p>Hubungkan ke Supabase menggunakan URL project dan anon/publishable key. Jangan gunakan service_role key.</p>
+    <label className="block">Supabase URL<input type="url" required value={url} onChange={e => setUrl(e.target.value)} placeholder="https://project-ref.supabase.co" /></label>
+    <label className="block">Anon/Publishable Key<input type="password" required value={key} onChange={e => setKey(e.target.value)} autoComplete="new-password" /></label>
+    {error && <p role="alert" className="text-[#E86F51]">{error}</p>}
+    <button className="btn w-full" type="submit">Simpan & Hubungkan</button>
+  </form>
+}
 
 function App() {
   const [room, setRoom] = useState<Room>()
@@ -29,7 +47,10 @@ function App() {
     return () => { clearInterval(t); window.removeEventListener('keydown', down); link.current?.close() }
   }, [])
 
-  if (!room) return <p className="p-4">{error || 'Memuat daftar cue…'}</p>
+  if (!room) return <main className="space-y-3 p-4">
+    <p>{error || 'Memuat daftar cue…'}</p>
+    {!isSupabaseConfiguredFromEnv && <SupabaseSetupForm />}
+  </main>
 
   const save = async (patch: Partial<Room>) => {
     setRoom(r => r && { ...r, ...patch })
@@ -82,9 +103,10 @@ function App() {
         <button aria-label="Pengaturan" onClick={() => setOpen(!open)}><Settings size={18} /></button>
       </header>
       <p className="text-xs text-[#6AA6E8]">{status}, {online ? 'Display Active' : 'Display belum aktif'}, room {roomId}</p>
-      {!isSupabaseConfigured && <p className="rounded bg-[#F5C76B]/10 px-2 py-1 text-xs text-[#F5C76B]">Mode Lokal (Supabase belum dikonfigurasi)</p>}
+      {!isSupabaseConfigured && <button className="w-full rounded bg-[#F5C76B]/10 px-2 py-1 text-left text-xs text-[#F5C76B]" onClick={() => setOpen(true)}>Mode Lokal (Supabase belum dikonfigurasi) — klik untuk konfigurasi</button>}
       {(error || live?.error) && <p role="alert" className="text-xs text-[#E86F51]">{error || live?.error}</p>}
       {open && <div className="space-y-2 bg-[#112A58] p-2 text-xs">
+        {!isSupabaseConfiguredFromEnv && <SupabaseSetupForm />}
         <label className="block">Media Base URL<input key={room.media_base_url} list="bases" defaultValue={room.media_base_url} onBlur={e => save({ media_base_url: e.target.value.trim() })} /></label>
         <datalist id="bases"><option value="http://127.0.0.1:8787" /><option value="/media" /></datalist>
         <label className="block">Folder Name<input key={room.folder_name} defaultValue={room.folder_name} onBlur={e => save({ folder_name: e.target.value })} /></label>

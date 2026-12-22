@@ -17,10 +17,48 @@ const isValidSupabaseConfig = (url: string, key: string) => {
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() ?? ''
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() ?? ''
-export const supabase = isValidSupabaseConfig(supabaseUrl, supabaseAnonKey)
-  ? createClient(supabaseUrl, supabaseAnonKey)
+const savedSupabaseConfigKey = 'fragmen-media:supabase-config'
+type SupabaseConfig = { url: string; anonKey: string }
+
+function isSupabaseConfig(value: unknown): value is SupabaseConfig {
+  return typeof value === 'object'
+    && value !== null
+    && 'url' in value
+    && 'anonKey' in value
+    && typeof value.url === 'string'
+    && typeof value.anonKey === 'string'
+}
+
+function readSavedSupabaseConfig(): SupabaseConfig | null {
+  const saved = localStorage.getItem(savedSupabaseConfigKey)
+  if (!saved) return null
+  try {
+    const config: unknown = JSON.parse(saved)
+    if (!isSupabaseConfig(config)) return null
+    return isValidSupabaseConfig(config.url, config.anonKey) ? config : null
+  } catch {
+    return null
+  }
+}
+
+const environmentSupabaseConfig = isValidSupabaseConfig(supabaseUrl, supabaseAnonKey)
+  ? { url: supabaseUrl, anonKey: supabaseAnonKey }
+  : null
+export const isSupabaseConfiguredFromEnv = environmentSupabaseConfig !== null
+const supabaseConfig = environmentSupabaseConfig ?? readSavedSupabaseConfig()
+export const supabase = supabaseConfig
+  ? createClient(supabaseConfig.url, supabaseConfig.anonKey)
   : null
 export const isSupabaseConfigured = supabase !== null
+
+export function saveSupabaseConfig(url: string, anonKey: string) {
+  const config = { url: url.trim(), anonKey: anonKey.trim() }
+  if (!isValidSupabaseConfig(config.url, config.anonKey)) {
+    throw new Error('URL Supabase harus diawali http:// atau https:// dan anon/publishable key tidak boleh kosong.')
+  }
+  localStorage.setItem(savedSupabaseConfigKey, JSON.stringify(config))
+  location.reload()
+}
 
 export const roomId = new URLSearchParams(location.search).get('room') || 'fragmen-natal'
 const localDataKey = `fragmen-media:${roomId}`
