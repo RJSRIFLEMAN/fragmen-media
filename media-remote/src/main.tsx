@@ -33,7 +33,7 @@ function App() {
   const [files, setFiles] = useState<Record<string, string>>({})
   const [status, setStatus] = useState('Reconnecting')
   const [error, setError] = useState('')
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!isSupabaseConfigured)
   const [, setNow] = useState(0)
   const link = useRef<ReturnType<typeof connect>>(null)
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
