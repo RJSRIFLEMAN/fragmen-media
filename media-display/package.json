@@ -1,0 +1,1 @@
+{"name":"media-display","private":true,"type":"module","scripts":{"dev":"vite","build":"tsc && vite build"},"dependencies":{"@supabase/supabase-js":"^2.121.0"},"devDependencies":{"typescript":"^7.1.2","vite":"^8.4.5"}}
